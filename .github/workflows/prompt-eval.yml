@@ -1,0 +1,40 @@
+name: Prompt eval
+
+# Run the eval on every pull request that touches a prompt or the eval config
+on:
+  pull_request:
+    paths:
+      - 'prompts/**'
+      - 'promptfooconfig.yaml'
+  workflow_dispatch:
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # lets the action post the results table as a PR comment
+    env:
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/promptfoo
+          key: ${{ runner.os }}-promptfoo-${{ hashFiles('prompts/**', 'promptfooconfig.yaml') }}
+          restore-keys: ${{ runner.os }}-promptfoo-
+
+      - name: Run promptfoo eval (before vs after)
+        uses: promptfoo/promptfoo-action@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          config: promptfooconfig.yaml
+          prompts: prompts/**/*.txt
+          cache-path: ~/.cache/promptfoo
+          fail-on-threshold: 80 # the check goes red if fewer than 80% of tests pass
+          no-share: true
