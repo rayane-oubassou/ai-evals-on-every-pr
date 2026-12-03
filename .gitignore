@@ -1,0 +1,4 @@
+# never commit your API key
+.env
+node_modules/
+output*.json
